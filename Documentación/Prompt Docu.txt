@@ -1,0 +1,19 @@
+Propuesta de proyecto
+1- Explicación resumida de la app
+2- Problemas que resuelve:
+   - Problema principal
+   - Problemas secundarios
+3- Situaciones reales de uso
+4- Uso de "machine learning":
+   -¿Qué predice/clasifica?
+   -¿Donde obtengo datos?
+   -¿Con qué modelos entreno el data set?
+5- Tecnologías del proyecto (justificación, alternativas)
+   Esquema de la app:
+   - Base de datos (descripción de tablas principales)
+   - Back-end (archivos y funciones principales)
+   - Front-end (vistas principales)
+6- Documentación y gestión de proyecto
+   -Repositorio (Github)
+   -Planificación de tareas (Jira)
+   -Calendario (En drive)

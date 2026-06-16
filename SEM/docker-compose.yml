@@ -1,0 +1,172 @@
+services:
+
+  # ── Base de Datos ────────────────────────────────────────────────────────────
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: sem-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Broker MQTT ──────────────────────────────────────────────────────────────
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: sem-mosquitto
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    # ports:            # comentado para no conflictuar con Mosquitto de Windows
+    #   - "0.0.0.0:1883:1883"
+    #   - "0.0.0.0:9001:9001"
+    healthcheck:
+      test: [ "CMD-SHELL", "mosquitto_sub -t '$$SYS/#' -C 1 -i healthcheck -W 3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Consumer MQTT → PostgreSQL ───────────────────────────────────────────────
+  mqtt-consumer:
+    build: ./backend/mqtt-consumer
+    container_name: sem-mqtt-consumer
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: host.docker.internal
+      MQTT_PORT: 1883
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+
+  # ── API FastAPI ──────────────────────────────────────────────────────────────
+  api:
+    build: ./backend/api
+    container_name: sem-api
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      MODELS_DIR: /app/models
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      PROJECT_DIR: /workspace
+    volumes:
+      - ml_models:/app/models
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/workspace:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8000/health || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Frontend React (dev server) ──────────────────────────────────────────────
+  frontend:
+    image: node:20-alpine
+    container_name: sem-frontend
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev -- --host"
+    depends_on:
+      - api
+
+  # ── Automatización n8n ───────────────────────────────────────────────────────
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: sem-n8n
+    restart: unless-stopped
+    environment:
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: ${N8N_USER}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_PASSWORD}
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      WEBHOOK_URL: http://localhost:5678/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    ports:
+      - "5678:5678"
+
+  # ── Simulador (solo perfil dev) ──────────────────────────────────────────────
+  simulator:
+    build: ./simulator
+    container_name: sem-simulator
+    restart: "no"
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 1883
+      MQTT_USER: ${MQTT_USER}
+      MQTT_PASSWORD: ${MQTT_PASSWORD}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      INTERVAL_SEC: 10
+      MONTHS_BACK: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    profiles:
+      - dev
+
+  # ── ML / Predicciones (ejecutar manualmente o vía n8n) ──────────────────────
+  ml:
+    build: ./ml
+    container_name: sem-ml
+    restart: "no"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      MODELS_DIR: /app/models
+    volumes:
+      - ml_models:/app/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - ml
+
+volumes:
+  postgres_data:
+  mosquitto_data:
+  mosquitto_log:
+  n8n_data:
+  ml_models:

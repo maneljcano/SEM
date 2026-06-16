@@ -1,0 +1,53 @@
+#Comandos hasta la fecha
+docker compose up -d 
+docker compose --profile dev up simulator
+docker compose logs -f mqtt-consumer --------------------- logs en vivo
+
+#commit por consola
+git add .
+git commit -m "frase"
+
+#Url frontend
+docker compose logs -f frontend
+
+Después de copiar pegar
+docker compose up -d --build api
+
+Base de datos
+docker exec -it sem-postgres psql -U sem_user -d sem
+
+
+(POWER AUTOMATE (office365))
+
+----------------------------------------
+Resetear datos
+----------------------------------------
+# 1. Parar todo
+docker compose down
+
+#Levantar docker
+docker compose up -d postgres
+
+# 2. Borrar datos históricos de la BD
+docker exec -i sem-postgres psql -U sem_user -d sem -c "TRUNCATE energy_readings;"
+
+# 3. Levantar servicios base
+docker compose up -d postgres mosquitto
+
+#Crear datos
+docker compose --profile dev build simulator
+
+# 4. Generar histórico (3 meses, ~130.000 filas)
+docker compose --profile dev up simulator
+
+# 5. Entrenar modelos ML (Isolation Forest + Prophet)
+docker compose --profile ml run --rm ml python train.py
+
+# 6. Levantar el resto de servicios
+docker compose up -d
+
+----------------------------------------
+ERROR SIMULADOR
+docker rm sem-simulator
+docker compose --profile dev up simulator
+----------------------------------------

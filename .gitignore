@@ -1,0 +1,27 @@
+﻿# Secretos y entorno
+.env
+**/.env
+*.env
+
+# Archivos comprimidos
+*.zip
+
+# Dependencias
+node_modules/
+**/node_modules/
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+venv/
+*.venv
+
+# Logs y temporales
+*.log
+*.tmp
+~$*
+
+# Sistema
+.DS_Store
+Thumbs.db
