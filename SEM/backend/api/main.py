@@ -123,14 +123,22 @@ def get_historic(
     try:
         with conn.cursor() as cur:
             q = """
-                SELECT time, device_id, device_name, circuit, apower, voltage, current, pf, energy_wh
+                SELECT time_bucket('1 hour', time) AS time,
+                       device_id,
+                       MAX(device_name) AS device_name,
+                       circuit,
+                       AVG(apower) AS apower,
+                       AVG(voltage) AS voltage,
+                       AVG(current) AS current,
+                       AVG(pf) AS pf,
+                       SUM(energy_wh) AS energy_wh
                 FROM energy_readings
                 WHERE time BETWEEN %s AND %s
             """
             params = [from_dt, to_dt]
             if device_id: q += " AND device_id = %s"; params.append(device_id)
             if circuit:   q += " AND circuit = %s";   params.append(circuit)
-            q += " ORDER BY time DESC LIMIT 10000"
+            q += " GROUP BY time_bucket('1 hour', time), device_id, circuit ORDER BY time ASC"
             cur.execute(q, params)
             rows = cur.fetchall()
             return [
