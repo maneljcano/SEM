@@ -3,8 +3,9 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import AppLayout from '../components/AppLayout'
+import { isDemoUser } from '../components/DemoBanner'
 import api from '../services/api'
-import { Sparkles, Trash2, Check } from 'lucide-react'
+import { Sparkles, Trash2, Check, Mail } from 'lucide-react'
 
 // ── Usuario actual ────────────────────────────────────────────────────────
 const getUser = () => {
@@ -152,8 +153,39 @@ const MessageBubble = ({ msg }) => {
   )
 }
 
+// ── Pantalla de demo (chatbot deshabilitado) ──────────────────────────────
+const DemoDisabled = () => (
+  <AppLayout title="Asistente IA" subtitle="Powered by Claude">
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 260px)', gap: '16px', textAlign: 'center' }}>
+      <Sparkles size={48} color="var(--orange)" />
+      <h2 style={{ fontFamily: 'Syne, sans-serif', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+        El Asistente IA no está disponible en la versión demo.
+      </h2>
+      <p style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: '440px', lineHeight: 1.6 }}>
+        Accede a la versión completa de SEM para usar el asistente con Claude,
+        capaz de consultar datos, gestionar grupos, usuarios y mucho más
+        mediante lenguaje natural.
+      </p>
+      <a
+        href="mailto:manel.majica@gmail.com?subject=Demo%20completa%20SEM"
+        style={{
+          display: 'flex', alignItems: 'center', gap: '8px',
+          padding: '10px 20px', marginTop: '8px',
+          background: 'var(--orange)', color: '#fff',
+          borderRadius: '10px', textDecoration: 'none',
+          fontSize: '13px', fontWeight: 600,
+        }}
+      >
+        <Mail size={15} strokeWidth={2} /> Contactar para demo completa
+      </a>
+    </div>
+  </AppLayout>
+)
+
 // ── Página ────────────────────────────────────────────────────────────────
 export default function Chat() {
+  if (isDemoUser()) return <DemoDisabled />
+
   const user = getUser()
   const isAdmin = user.role === 'admin'
 

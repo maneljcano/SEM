@@ -4,6 +4,7 @@ import {
   LayoutDashboard, TrendingUp, Zap, Bot, Search,
   Sparkles, Settings, Crown, LogOut, ChevronLeft, ChevronRight,
 } from 'lucide-react'
+import { isDemoUser, DEMO_BANNER_HEIGHT } from './DemoBanner'
 
 const NAV_ITEMS = [
   { path: '/dashboard',    icon: LayoutDashboard, label: 'Dashboard'      },
@@ -26,6 +27,7 @@ export default function Sidebar() {
     catch { return {} }
   })()
   const isAdmin = user.role === 'admin'
+  const demo = isDemoUser()
   const visibleItems = NAV_ITEMS.filter(item => !item.adminOnly || isAdmin)
 
   const handleLogout = () => {
@@ -39,12 +41,13 @@ export default function Sidebar() {
 
   return (
     <aside style={{
-      width: W, minWidth: W, height: '100vh',
+      width: W, minWidth: W,
+      height: demo ? `calc(100vh - ${DEMO_BANNER_HEIGHT}px)` : '100vh',
       background: 'var(--bg-surface)',
       borderRight: '1px solid var(--border)',
       display: 'flex', flexDirection: 'column',
       transition: 'width 0.25s ease, min-width 0.25s ease',
-      position: 'sticky', top: 0,
+      position: 'sticky', top: demo ? `${DEMO_BANNER_HEIGHT}px` : 0,
       overflow: 'hidden',
       zIndex: 50,
     }}>

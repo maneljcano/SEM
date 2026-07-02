@@ -1,8 +1,15 @@
 import Sidebar from './Sidebar'
+import DemoBanner, { isDemoUser, DEMO_BANNER_HEIGHT } from './DemoBanner'
 
 export default function AppLayout({ children, title, subtitle }) {
+  const demo = isDemoUser()
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-base)' }}>
+    <>
+    {demo && <DemoBanner />}
+    <div style={{
+      display: 'flex', minHeight: '100vh', background: 'var(--bg-base)',
+      ...(demo && { paddingTop: `${DEMO_BANNER_HEIGHT}px`, boxSizing: 'border-box' }),
+    }}>
       <Sidebar />
 
       {/* Contenido principal */}
@@ -36,5 +43,6 @@ export default function AppLayout({ children, title, subtitle }) {
         </div>
       </main>
     </div>
+    </>
   )
 }
