@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Zap, TrendingUp, Bot, Search, Bell, BarChart3 } from 'lucide-react'
+import { Zap, TrendingUp, Bot, Search, Bell, BarChart3, Loader2 } from 'lucide-react'
+import { authAPI } from '../services/api'
 
 const Metric = ({ value, label }) => (
   <div style={{
@@ -72,6 +73,22 @@ const Step = ({ num, title, desc }) => (
 export default function Landing() {
   const navigate = useNavigate()
   const canvasRef = useRef(null)
+  const [loadingDemo, setLoadingDemo] = useState(false)
+  const [demoError,   setDemoError]   = useState('')
+
+  const handleDemo = async () => {
+    setLoadingDemo(true)
+    setDemoError('')
+    try {
+      const res = await authAPI.login('demo@sem.com', 'Demo123456')
+      localStorage.setItem('sem_token', res.data.token)
+      localStorage.setItem('sem_user', JSON.stringify(res.data.user))
+      navigate('/dashboard')
+    } catch {
+      setDemoError('No se pudo acceder a la demo. Inténtalo de nuevo.')
+      setLoadingDemo(false)
+    }
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -207,10 +224,28 @@ export default function Landing() {
           >
             Empezar gratis <span>→</span>
           </button>
-          <button className="btn-ghost" onClick={() => navigate('/login')} style={{ padding: '14px 32px', fontSize: '15px' }}>
-            Ver demo
+          <button
+            className="btn-ghost"
+            onClick={handleDemo}
+            disabled={loadingDemo}
+            style={{
+              padding: '14px 32px', fontSize: '15px',
+              display: 'flex', alignItems: 'center', gap: '8px',
+              opacity: loadingDemo ? 0.7 : 1,
+              cursor: loadingDemo ? 'wait' : 'pointer',
+            }}
+          >
+            {loadingDemo && <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />}
+            {loadingDemo ? 'Entrando a la demo...' : 'Ver demo'}
           </button>
         </div>
+
+        {/* Error de acceso a la demo */}
+        {demoError && (
+          <p style={{ marginTop: '14px', fontSize: '13px', color: '#FF8080' }}>
+            {demoError}
+          </p>
+        )}
 
         {/* Métricas */}
         <div className="animate-fade-in-up opacity-0 delay-400" style={{
@@ -340,6 +375,10 @@ export default function Landing() {
         </div>
         <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>© 2026 SEM. Todos los derechos reservados.</span>
       </footer>
+
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
     </div>
   )
 }
